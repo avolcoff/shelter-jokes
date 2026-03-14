@@ -1,0 +1,29 @@
+# If you use a .env approach instead, ignore that too
+.env
+.env.local
+.env.production
+
+# Firebase CLI
+.firebase/
+.firebaserc
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*
+
+# Node (if you add a build step later)
+node_modules/
+dist/
+build/

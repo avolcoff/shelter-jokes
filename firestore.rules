@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Jokes ──────────────────────────────────────────
+    match /jokes/{jokeId} {
+
+      // Anyone can read jokes (including offline cached reads)
+      allow read: if true;
+
+      // Anyone can create a joke – validate fields
+      allow create: if
+        request.resource.data.text is string &&
+        request.resource.data.text.size() > 0 &&
+        request.resource.data.text.size() <= 140 &&
+        request.resource.data.authorNickname is string &&
+        request.resource.data.authorNickname.size() <= 20 &&
+        request.resource.data.shelterKey is string &&
+        request.resource.data.city is string;
+
+      // Only allow incrementing/decrementing the voteCount field
+      allow update: if
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voteCount']);
+
+      // Nobody can delete jokes (open board)
+      allow delete: if false;
+    }
+
+    // ── Votes ──────────────────────────────────────────
+    match /votes/{voteId} {
+      allow read: if true;
+
+      // Vote ID must be "{jokeId}_{deviceId}" to prevent double-voting
+      allow create: if
+        request.resource.data.jokeId is string &&
+        request.resource.data.deviceId is string &&
+        voteId == request.resource.data.jokeId + '_' + request.resource.data.deviceId;
+
+      // Allow un-voting (delete your own vote)
+      allow delete: if true;
+
+      allow update: if false;
+    }
+  }
+}

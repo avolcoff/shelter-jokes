@@ -1,0 +1,28 @@
+{
+  "name":             "בדיחות מקלט",
+  "short_name":       "בדיחות",
+  "description":      "שתף בדיחות עם השכנים שלך במקלט – עובד גם ללא אינטרנט",
+  "start_url":        "/",
+  "scope":            "/",
+  "display":          "standalone",
+  "background_color": "#1e40af",
+  "theme_color":      "#1e40af",
+  "orientation":      "portrait-primary",
+  "lang":             "he",
+  "dir":              "rtl",
+  "categories":       ["entertainment", "social"],
+  "icons": [
+    {
+      "src":     "icons/icon-192.png",
+      "sizes":   "192x192",
+      "type":    "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src":     "icons/icon-512.png",
+      "sizes":   "512x512",
+      "type":    "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

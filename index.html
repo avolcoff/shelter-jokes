@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e40af" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="בדיחות מקלט" />
+  <meta name="description" content="שתף בדיחות עם השכנים שלך במקלט – גם ללא אינטרנט" />
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Google Fonts – cached by service worker after first load -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+  <title>בדיחות מקלט 😄</title>
+</head>
+<body>
+
+  <!-- ============================================================
+       SETUP SCREEN  (shown on first launch)
+  ============================================================ -->
+  <div id="setup-screen" class="screen">
+
+    <!-- Step 1: Nickname -->
+    <div id="step-nickname" class="setup-step">
+      <div class="setup-hero">
+        <div class="setup-icon">😄</div>
+        <h1>בדיחות מקלט</h1>
+        <p class="setup-subtitle">צחוק הוא נשק חזק. גם במקלט.</p>
+      </div>
+      <div class="setup-form">
+        <label for="nickname-input">איך קוראים לך?</label>
+        <input
+          type="text"
+          id="nickname-input"
+          placeholder="הזן כינוי..."
+          maxlength="20"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+        />
+        <button id="nickname-next-btn" class="btn-primary" disabled>המשך ←</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Location -->
+    <div id="step-location" class="setup-step hidden">
+      <div class="setup-hero">
+        <div class="setup-icon">📍</div>
+        <h1>איפה אתה?</h1>
+        <p class="setup-subtitle">כדי שתוכל לראות ולשתף עם השכנים שלך במקלט</p>
+      </div>
+      <div class="setup-form">
+        <button id="gps-btn" class="btn-primary">📡 זהה מיקום אוטומטית</button>
+        <div class="divider"><span>או הזן ידנית</span></div>
+        <div id="manual-location">
+          <input
+            type="text"
+            id="city-input"
+            placeholder="שם העיר..."
+            maxlength="50"
+            autocomplete="off"
+          />
+          <input
+            type="text"
+            id="shelter-input"
+            placeholder="שם / מספר מקלט (אופציונלי)..."
+            maxlength="50"
+            autocomplete="off"
+          />
+        </div>
+        <button id="location-done-btn" class="btn-secondary" disabled>שמור והתחל 🚀</button>
+      </div>
+      <div id="location-status" class="location-status hidden"></div>
+    </div>
+
+  </div><!-- /#setup-screen -->
+
+
+  <!-- ============================================================
+       MAIN APP  (shown after setup)
+  ============================================================ -->
+  <div id="app-screen" class="screen hidden">
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-info">
+        <h1 class="app-title">😄 בדיחות מקלט</h1>
+        <div id="header-location" class="user-location">טוען...</div>
+      </div>
+      <div class="header-actions">
+        <div id="sync-indicator" class="sync-dot hidden" title="יש בדיחות שממתינות לסנכרון"></div>
+        <button id="settings-btn" class="icon-btn" aria-label="הגדרות">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Offline Banner -->
+    <div id="offline-banner" class="offline-banner hidden">
+      📵 אין חיבור לאינטרנט – הבדיחות שלך נשמרות ויסונכרנו כשיחזור
+    </div>
+
+    <!-- Tab Content -->
+    <main class="app-main">
+
+      <!-- FEED TAB -->
+      <section id="tab-feed" class="tab-section active" role="feed" aria-label="מזין בדיחות">
+        <div id="feed-container">
+          <!-- P2P connect bar (shown always in feed) -->
+          <div class="p2p-bar">
+            <button id="p2p-open-btn" class="p2p-bar-btn">
+              🔗 חבר מכשירים ללא אינטרנט
+            </button>
+            <span id="p2p-badge" class="p2p-badge hidden">0 מחוברים</span>
+          </div>
+          <div id="feed-empty" class="empty-state hidden">
+            <div class="empty-icon">🎤</div>
+            <p>אין עדיין בדיחות במקלט הזה</p>
+            <p class="empty-hint">היה הראשון לפרסם! לחץ על ✏️ למטה</p>
+          </div>
+          <div id="jokes-list" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- WRITE TAB -->
+      <section id="tab-write" class="tab-section hidden" role="form" aria-label="כתיבת בדיחה">
+        <div class="write-container">
+          <div class="write-header">
+            <p class="write-prompt">שתף בדיחה עם המקלט שלך:</p>
+          </div>
+          <div class="textarea-wrapper">
+            <textarea
+              id="joke-input"
+              placeholder="...כתוב את הבדיחה שלך כאן"
+              maxlength="140"
+              dir="rtl"
+              aria-label="כתיבת בדיחה"
+            ></textarea>
+          </div>
+          <div class="write-footer">
+            <span id="char-counter" class="char-counter">140</span>
+            <button id="post-btn" class="btn-post" disabled aria-label="פרסם בדיחה">פרסם 🚀</button>
+          </div>
+          <div class="write-tips">
+            <p>💡 טיפ: בדיחות קצרות ומצחיקות מקבלות יותר הצבעות!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEADERBOARD TAB -->
+      <section id="tab-leaderboard" class="tab-section hidden" role="region" aria-label="טבלת מובילים">
+        <div class="leaderboard-container">
+          <div class="scope-tabs" role="tablist">
+            <button class="scope-btn active" data-scope="shelter" role="tab" aria-selected="true">🏠 מקלט</button>
+            <button class="scope-btn" data-scope="city" role="tab" aria-selected="false">🏙️ עיר</button>
+            <button class="scope-btn" data-scope="country" role="tab" aria-selected="false">🌍 מדינה</button>
+          </div>
+          <div id="leaderboard-content" aria-live="polite">
+            <div class="loading-spinner">טוען...</div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" role="navigation" aria-label="ניווט ראשי">
+      <button class="nav-btn active" data-tab="feed" aria-label="מזין">
+        <span class="nav-icon" aria-hidden="true">📱</span>
+        <span class="nav-label">מזין</span>
+      </button>
+      <button class="nav-btn" data-tab="write" aria-label="כתוב בדיחה">
+        <span class="nav-icon" aria-hidden="true">✏️</span>
+        <span class="nav-label">כתוב</span>
+      </button>
+      <button class="nav-btn" data-tab="leaderboard" aria-label="טבלת מובילים">
+        <span class="nav-icon" aria-hidden="true">🏆</span>
+        <span class="nav-label">דירוג</span>
+      </button>
+    </nav>
+
+  </div><!-- /#app-screen -->
+
+
+  <!-- ============================================================
+       P2P CONNECT MODAL  (local sync without internet)
+  ============================================================ -->
+  <div id="p2p-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="חיבור מכשירים מקומי">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content p2p-modal-content">
+
+      <div class="modal-header">
+        <h2>🔗 חבר מכשירים ללא אינטרנט</h2>
+        <button class="modal-close" id="p2p-close-btn" aria-label="סגור">✕</button>
+      </div>
+
+      <div class="p2p-info">
+        💡 שניכם צריכים להיות על אותה רשת WiFi, או שאחד מכם יפתח <strong>נקודת גישה (Hotspot)</strong> ואחרים יתחברו אליה.
+      </div>
+
+      <div class="p2p-tabs">
+        <button class="p2p-tab active" data-p2p-tab="create">צור חדר</button>
+        <button class="p2p-tab" data-p2p-tab="join">הצטרף לחדר</button>
+      </div>
+
+      <!-- CREATE ROOM -->
+      <div id="p2p-create" class="p2p-panel">
+        <div id="p2p-create-step1">
+          <p class="p2p-step-label">שלב 1 מתוך 2</p>
+          <p class="p2p-desc">לחץ על הכפתור, ואז הצג את קוד ה-QR לאדם שרוצה להצטרף.</p>
+          <button id="p2p-create-btn" class="btn-p2p-action">📡 צור קוד חיבור</button>
+        </div>
+        <div id="p2p-create-step2" class="hidden">
+          <p class="p2p-step-label">שלב 1 — הצג קוד זה לאדם שרוצה להצטרף</p>
+          <canvas id="p2p-offer-canvas" class="p2p-qr-canvas" width="280" height="280"></canvas>
+          <p class="p2p-or">או שתף קוד ידנית:</p>
+          <div class="p2p-code-row">
+            <textarea id="p2p-offer-text" class="p2p-code-text" readonly dir="ltr" rows="2"></textarea>
+            <button id="p2p-copy-offer-btn" class="p2p-copy-btn" title="העתק">📋</button>
+          </div>
+          <hr class="p2p-divider" />
+          <p class="p2p-step-label">שלב 2 — קרא את קוד התשובה שלהם</p>
+          <div id="p2p-answer-scan-ui" class="hidden">
+            <video id="p2p-answer-video" class="p2p-video" autoplay playsinline muted></video>
+            <button id="p2p-answer-stop-scan" class="btn-p2p-small">✕ עצור</button>
+          </div>
+          <button id="p2p-scan-answer-btn" class="btn-p2p-action">📷 סרוק QR תשובה</button>
+          <p class="p2p-or">או הדבק קוד תשובה ידנית:</p>
+          <div class="p2p-code-row">
+            <textarea id="p2p-answer-paste" class="p2p-code-text" placeholder="הדבק קוד תשובה..." dir="ltr" rows="2"></textarea>
+            <button id="p2p-submit-answer-btn" class="p2p-copy-btn" title="אשר">✅</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- JOIN ROOM -->
+      <div id="p2p-join" class="p2p-panel hidden">
+        <div id="p2p-join-step1">
+          <p class="p2p-step-label">שלב 1 — קרא את קוד ה-QR של יוצר החדר</p>
+          <div id="p2p-offer-scan-ui" class="hidden">
+            <video id="p2p-offer-video" class="p2p-video" autoplay playsinline muted></video>
+            <button id="p2p-offer-stop-scan" class="btn-p2p-small">✕ עצור</button>
+          </div>
+          <button id="p2p-scan-offer-btn" class="btn-p2p-action">📷 סרוק QR של יוצר החדר</button>
+          <p class="p2p-or">או הדבק קוד חיבור ידנית:</p>
+          <div class="p2p-code-row">
+            <textarea id="p2p-offer-paste" class="p2p-code-text" placeholder="הדבק קוד חיבור..." dir="ltr" rows="2"></textarea>
+            <button id="p2p-process-offer-btn" class="p2p-copy-btn" title="התחבר">✅</button>
+          </div>
+        </div>
+        <div id="p2p-join-step2" class="hidden">
+          <p class="p2p-step-label">שלב 2 — הצג קוד זה ליוצר החדר</p>
+          <canvas id="p2p-answer-canvas" class="p2p-qr-canvas" width="280" height="280"></canvas>
+          <p class="p2p-or">או שתף קוד ידנית:</p>
+          <div class="p2p-code-row">
+            <textarea id="p2p-answer-text" class="p2p-code-text" readonly dir="ltr" rows="2"></textarea>
+            <button id="p2p-copy-answer-btn" class="p2p-copy-btn" title="העתק">📋</button>
+          </div>
+          <p class="p2p-waiting">⏳ ממתין לחיבור מיוצר החדר...</p>
+        </div>
+      </div>
+
+      <!-- Connected state -->
+      <div id="p2p-connected" class="hidden">
+        <div class="p2p-connected-badge">✅ <span id="p2p-peer-count">1</span> מכשיר מחובר</div>
+        <p class="p2p-desc" style="text-align:center">הבדיחות והצבעות מסתנכרנות אוטומטית!</p>
+        <button id="p2p-add-more-btn" class="btn-p2p-action">➕ חבר מכשיר נוסף</button>
+        <button id="p2p-disconnect-btn" class="btn-p2p-small" style="margin-top:8px">🔌 נתק הכל</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SETTINGS MODAL
+  ============================================================ -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="הגדרות">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>הגדרות</h2>
+        <button class="modal-close" aria-label="סגור">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-item">
+          <label for="settings-nickname">כינוי</label>
+          <input type="text" id="settings-nickname" maxlength="20" autocomplete="off" />
+        </div>
+        <div class="setting-item">
+          <label for="settings-city">עיר</label>
+          <input type="text" id="settings-city" maxlength="50" autocomplete="off" />
+        </div>
+        <div class="setting-item">
+          <label for="settings-shelter">שם מקלט</label>
+          <input type="text" id="settings-shelter" maxlength="50" autocomplete="off" />
+        </div>
+        <button id="settings-save-btn" class="btn-primary" style="margin-top:8px">שמור שינויים</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Firebase SDKs (loaded from CDN; cached by service worker after first load) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <!-- QR code generator (cached by service worker; works offline after first load) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- App -->
+  <script src="firebase-config.js"></script>
+  <script src="p2p.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
